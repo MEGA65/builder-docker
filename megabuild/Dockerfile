@@ -22,20 +22,20 @@ RUN apt update \
  && chown -R mega:mega /home/mega/.ssh /home/mega/.Xilinx /home/mega/assets \
  && chmod 2700 /home/mega/.ssh
 
+COPY --chown=mega:mega --chmod=600 mega_known_hosts /home/mega/.ssh/known_hosts
 COPY --chown=mega:mega 910828.BIN /home/mega/assets/910828.BIN
 COPY --chown=mega:mega Vivado_init.tcl /home/mega/.Xilinx/Vivado/Vivado_init.tcl
 COPY filehost-upload /usr/local/bin/filehost-upload
+COPY exomizer-3.1.2.7z /tmp
 
 # build and install exomizer
-RUN mkdir /tmp/exomizer \
- && cd /tmp/exomizer \
- && wget https://bitbucket.org/magli143/exomizer/wiki/downloads/exomizer-3.1.2.zip \
- && unzip exomizer-3.1.2.zip \
- && cd src \
+RUN cd /tmp \
+ && 7z x exomizer-3.1.2.7z \
+ && cd exomizer-3.1.2/src \
  && make \
  && cp exomizer /usr/local/bin \
  && cd \
- && rm -rf /tmp/exomizer \
+ && rm -rf /tmp/exomizer-3.12 \
  && chmod 755 /usr/local/bin/exomizer /usr/local/bin/filehost-upload
 
 ## build and install cc65 MASTER
@@ -69,10 +69,6 @@ RUN cd /tmp \
  && cd \
  && rm -rf /tmp/BSA \
  && chmod 755 /usr/local/bin/bsa
-
-USER mega
-RUN ssh-keyscan -H t.ktk.de tardis.ktk.de 212.7.186.22 > /home/mega/.ssh/known_hosts \
- && chmod 600 /home/mega/.ssh/known_hosts
 
 USER root
 
