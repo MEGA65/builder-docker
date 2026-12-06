@@ -1,3 +1,24 @@
+# Build GHDL separately to avoid adding GNAT to the final image.
+FROM ubuntu:focal AS ghdl-builder
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential gnat git \
+        ca-certificates zlib1g-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN git clone https://github.com/ghdl/ghdl.git
+WORKDIR /src/ghdl
+
+# Default to the revision pinned by mega65-core.
+ARG GHDL_REV=522dc4317646b4c2be81360086bc1297c23d53b9
+RUN git checkout "$GHDL_REV"
+
+RUN ./configure --prefix=/opt/ghdl && \
+    make -j8 && \
+    make install
+
 FROM ubuntu:focal
 
 # install build dependecies
@@ -13,7 +34,8 @@ RUN apt update \
  && apt update \
  && apt install -y build-essential pkg-config git gh wget python3 sshpass unzip imagemagick locales p7zip-full \
                    libusb-1.0-0-dev libgif-dev libpng-dev libgtest-dev libgmock-dev libreadline-dev libtinfo5 \
-				   libcairo2-dev gettext-base bsdiff python3-requests python3-paramiko python-is-python3 \
+                   libcairo2-dev gettext-base bsdiff python3-requests python3-paramiko python-is-python3 \
+                   zlib1g libgcc-s1 \
  && apt clean -y \
  && sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
  && locale-gen \
@@ -69,6 +91,11 @@ RUN cd /tmp \
  && cd \
  && rm -rf /tmp/BSA \
  && chmod 755 /usr/local/bin/bsa
+
+## Install the prebuilt GHDL distribution
+COPY --from=ghdl-builder /opt/ghdl /opt/ghdl
+ENV PATH="/opt/ghdl/bin:${PATH}"
+RUN ghdl --version
 
 USER root
 
